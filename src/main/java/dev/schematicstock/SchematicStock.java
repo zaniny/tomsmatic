@@ -102,8 +102,12 @@ public final class SchematicStock implements ClientModInitializer {
             load.refreshMaterials();
             openReport(client, source, report, load.materialsLoading());
         } else {
-            openReport(client, load.schematicMaterials(), report, false);
+            openReport(client, lastPlacementMaterials(source, load), report, false);
         }
+    }
+
+    private static MaterialListBase lastPlacementMaterials(MaterialListBase source, PlacementMaterialLoad load) {
+        return source.getMaterialsAll().isEmpty() ? load.schematicMaterials() : source;
     }
 
     private static void openReport(Minecraft client, MaterialListBase source, StockScreen report, boolean waiting) {
@@ -163,10 +167,8 @@ public final class SchematicStock implements ClientModInitializer {
         if (request.waitingForMaterials) {
             boolean timedOut = ++request.age >= MATERIAL_WAIT_TICKS;
             if (request.source instanceof PlacementMaterialLoad load) {
-                if (!load.materialsLoading() && !request.source.getMaterialsAll().isEmpty()) {
-                    loadStock(client, request.source, request.report);
-                } else if (!load.materialsLoading() || timedOut) {
-                    loadStock(client, load.schematicMaterials(), request.report);
+                if (!load.materialsLoading() || timedOut) {
+                    loadStock(client, lastPlacementMaterials(request.source, load), request.report);
                 }
             } else if (timedOut || !request.source.getMaterialsAll().isEmpty()) {
                 loadStock(client, request.source, request.report);
