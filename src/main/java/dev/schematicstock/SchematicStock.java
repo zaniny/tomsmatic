@@ -24,9 +24,10 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.network.chat.Component;
+import net.minecraft.world.item.ItemStack;
 
 public final class SchematicStock implements ClientModInitializer {
-    private static final int UNTRACKED_MATERIAL_WAIT_TICKS = 200;
+    private static final int MATERIAL_WAIT_TICKS = 200;
     private static final int STOCK_WAIT_TICKS = 200;
     static final KeyMapping OPEN_MATERIALS_KEY = ClientControls.materialKey();
     private static final StockSelection SELECTION = new StockSelection();
@@ -67,13 +68,12 @@ public final class SchematicStock implements ClientModInitializer {
             return message(menu.slotCount <= 0 ? "waiting_network" : "waiting");
         }
         if (source instanceof PlacementMaterialLoad load) {
-            load.refreshMaterials();
             var report = new StockScreen(source.getName(), List.of(), terminal, true);
-            openReport(client, source, report, load.materialsLoading());
+            openPlacementReport(client, source, load, report);
             return null;
         }
 
-        List<StockRow> rows = compareMaterials(source, menu.sync::getAmount);
+        List<StockRow> rows = compareMaterials(client, source, menu.sync::getAmount);
         if (rows.isEmpty()) {
             return message("empty_list");
         }
@@ -87,14 +87,23 @@ public final class SchematicStock implements ClientModInitializer {
         if (!FabricLoader.getInstance().isModLoaded("litematica")) return message("select_list");
         MaterialListBase source = SELECTION.forComparison(client);
         if (source == null) return message("select_list");
-        boolean waiting = source.getMaterialsAll().isEmpty();
-        if (source instanceof PlacementMaterialLoad load) {
-            load.refreshMaterials();
-            waiting = load.materialsLoading();
-        }
         var report = new StockScreen(source.getName(), List.of(), null, false);
-        openReport(client, source, report, waiting);
+        if (source instanceof PlacementMaterialLoad load) {
+            openPlacementReport(client, source, load, report);
+        } else {
+            openReport(client, source, report, source.getMaterialsAll().isEmpty());
+        }
         return null;
+    }
+
+    private static void openPlacementReport(Minecraft client, MaterialListBase source,
+                                            PlacementMaterialLoad load, StockScreen report) {
+        if (load.placementChunksLoaded(client.level)) {
+            load.refreshMaterials();
+            openReport(client, source, report, load.materialsLoading());
+        } else {
+            openReport(client, load.schematicMaterials(), report, false);
+        }
     }
 
     private static void openReport(Minecraft client, MaterialListBase source, StockScreen report, boolean waiting) {
@@ -114,13 +123,13 @@ public final class SchematicStock implements ClientModInitializer {
         if (active != null && active.getMenu() instanceof StorageTerminalMenu menu) {
             boolean ready = TerminalReadiness.hasStockData(menu);
             var request = new PendingOpen(client.level, source, report, false);
-            report.updateRows(compareMaterials(source, item -> ready ? menu.sync.getAmount(item) : -1));
+            report.updateRows(compareMaterials(client, source, item -> ready ? menu.sync.getAmount(item) : -1));
             if (ready) request.lastItems = menu.itemList;
             report.setStockLoading(!ready);
             pending = request;
             return;
         }
-        var rows = compareMaterials(source, item -> -1);
+        var rows = compareMaterials(client, source, item -> -1);
         report.updateRows(rows);
         if (rows.isEmpty()) return;
         boolean hasWirelessTerminal = PlayerInvUtil.findItem(client.player,
@@ -152,9 +161,16 @@ public final class SchematicStock implements ClientModInitializer {
             return;
         }
         if (request.waitingForMaterials) {
-            boolean waiting = request.source instanceof PlacementMaterialLoad load ? load.materialsLoading()
-                : request.source.getMaterialsAll().isEmpty() && ++request.age < UNTRACKED_MATERIAL_WAIT_TICKS;
-            if (!waiting) loadStock(client, request.source, request.report);
+            boolean timedOut = ++request.age >= MATERIAL_WAIT_TICKS;
+            if (request.source instanceof PlacementMaterialLoad load) {
+                if (!load.materialsLoading() && !request.source.getMaterialsAll().isEmpty()) {
+                    loadStock(client, request.source, request.report);
+                } else if (!load.materialsLoading() || timedOut) {
+                    loadStock(client, load.schematicMaterials(), request.report);
+                }
+            } else if (timedOut || !request.source.getMaterialsAll().isEmpty()) {
+                loadStock(client, request.source, request.report);
+            }
             return;
         }
         if (request.age < STOCK_WAIT_TICKS) request.age++;
@@ -164,7 +180,7 @@ public final class SchematicStock implements ClientModInitializer {
             // Tom's replaces itemList on every stock packet, including chunks of the initial list.
             if (TerminalReadiness.hasStockData(menu) && request.lastItems != menu.itemList) {
                 request.lastItems = menu.itemList;
-                request.report.updateRows(compareMaterials(request.source, menu.sync::getAmount));
+                request.report.updateRows(compareMaterials(client, request.source, menu.sync::getAmount));
                 request.report.setStockLoading(false);
             } else if (timedOut) {
                 request.report.setStockLoading(false);
@@ -175,8 +191,13 @@ public final class SchematicStock implements ClientModInitializer {
         }
     }
 
-    static List<StockRow> compareMaterials(MaterialListBase source,
+    static List<StockRow> compareMaterials(Minecraft client, MaterialListBase source,
                                            ToLongFunction<StoredItemStack> stock) {
+        var inventory = new LinkedHashMap<StoredItemStack, Long>();
+        if (client.player != null) {
+            client.player.getInventory().getNonEquipmentItems().forEach(stack -> countInventoryStack(inventory, stack));
+            countInventoryStack(inventory, client.player.getOffhandItem());
+        }
         boolean tracksPlacement = source instanceof PlacementMaterialLoad;
         int multiplier = source.getMultiplier();
         var required = new LinkedHashMap<StoredItemStack, MaterialCounts>();
@@ -194,10 +215,16 @@ public final class SchematicStock implements ClientModInitializer {
                 var key = entry.getKey();
                 var counts = entry.getValue();
                 return new StockRow(key.getStack(), counts.required(), tracksPlacement ? counts.placed() : -1,
-                    stock.applyAsLong(key));
+                    stock.applyAsLong(key), inventory.getOrDefault(key, 0L));
             })
             .sorted(Comparator.comparingLong(StockRow::shortfall).reversed().thenComparing(StockRow::name))
             .toList();
+    }
+
+    private static void countInventoryStack(LinkedHashMap<StoredItemStack, Long> inventory, ItemStack stack) {
+        if (!stack.isEmpty()) {
+            inventory.merge(TerminalStock.key(stack.copyWithCount(1)), (long) stack.getCount(), Long::sum);
+        }
     }
 
     private record MaterialCounts(long required, long placed) {

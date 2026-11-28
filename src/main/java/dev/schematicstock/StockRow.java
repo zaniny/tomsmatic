@@ -3,14 +3,14 @@ package dev.schematicstock;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
 
-record StockRow(ItemStack item, long required, long placed, long available) {
+record StockRow(ItemStack item, long required, long placed, long available, long inventory) {
     String name() {
         return item.getHoverName().getString();
     }
 
     long shortfall() {
-        long remaining = required - Math.max(0, placed);
-        if (remaining == 0) return 0;
+        long remaining = required - Math.max(0, placed) - inventory;
+        if (remaining <= 0) return 0;
         return available < 0 ? -1 : Math.max(0, remaining - available);
     }
 
