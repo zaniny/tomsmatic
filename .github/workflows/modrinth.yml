@@ -32,7 +32,7 @@ jobs:
           - {minecraft: "26.1.1", tom: "9VRUBvKA", litematica: "w8P6TokG", malilib: "FItuNokS"}
           - {minecraft: "26.1.2", tom: "9VRUBvKA", litematica: "w8P6TokG", malilib: "FItuNokS"}
           - {minecraft: "26.2", tom: "cwif4LaZ", litematica: "CuniXtbo", malilib: "KvjmGjAV"}
-          - {minecraft: "26.3", tom: "znUwcb7Z", litematica: "ZqV316KY", malilib: "JX9bESec"}
+          - {minecraft: "26.3", tom: "e7S7Hc7o", litematica: "ZqV316KY", malilib: "JX9bESec"}
     env:
       MINECRAFT_VERSION: ${{ matrix.minecraft }}
     steps:

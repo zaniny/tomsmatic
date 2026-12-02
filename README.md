@@ -21,7 +21,7 @@ Copy the JAR matching your exact Minecraft version into the profile’s `mods` f
 | 1.21.11 | 0.141.6 | 2.8.0 | 0.26.16 | 0.27.20 |
 | 26.1, 26.1.1, 26.1.2 | 0.155.3 | 2.10.3 | 0.27.14 | 0.28.12 |
 | 26.2 | 0.161.0 | 2.11.4 | 0.28.8 | 0.29.6 |
-| 26.3 | 0.162.0 | 2.12.1 | 0.29.1 | 0.30.2 |
+| 26.3 | 0.162.0 | 2.12.1 or 2.12.2 | 0.29.1 | 0.30.2 |
 
 Material checks and client-side auto-refill work on a server running Tom’s Simple Storage and its dependencies. For seamless auto-refill, install the same Tomsmatic JAR on the server and restart it. Litematica and MaLiLib are required on the client.
 
