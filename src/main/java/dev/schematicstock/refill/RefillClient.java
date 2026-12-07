@@ -60,10 +60,8 @@ public final class RefillClient {
             notify(client, Result.INVENTORY_FULL);
             return true;
         }
-        if (RefillServer.findWireless(player).isEmpty()) {
-            notify(client, Result.NO_TERMINAL);
-            return true;
-        }
+        // Like Tom's terminal hotkey, let the server resolve equipped terminals.
+        // Accessory slots may be visible to the server even when the client lookup finds nothing.
         boolean seamless = ClientPlayNetworking.canSend(Request.TYPE);
         if (!seamless && !ClientPlayNetworking.canSend(OpenTerminalPacket.ID)) {
             notify(client, Result.UNAVAILABLE);

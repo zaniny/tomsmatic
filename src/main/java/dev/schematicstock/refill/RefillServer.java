@@ -69,7 +69,7 @@ public final class RefillServer implements ModInitializer {
         return delivered ? Result.OK : Result.INVENTORY_FULL;
     }
 
-    public static ItemStack findWireless(net.minecraft.world.entity.player.Player player) {
+    private static ItemStack findWireless(ServerPlayer player) {
         return PlayerInvUtil.findItem(player,
             stack -> stack.getItem() instanceof AdvWirelessTerminalItem terminal && terminal.canOpen(stack),
             ItemStack.EMPTY, stack -> stack);
