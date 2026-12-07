@@ -46,7 +46,7 @@ When you use a crafting terminal, the **Craft** column appears on the right. Cli
 ## Easy Place auto-refill
 
 1. Turn on **Easy Place auto-refill** in the report. The setting is saved in your profile and is off by default.
-2. Link an **Advanced Wireless Terminal** to the network and keep it in your inventory. Check that the normal Tom’s Simple Storage keybind opens the right network where you’re building.
+2. Link an **Advanced Wireless Terminal** to the network and keep it in your inventory or in a belt slot recognized by Tom’s Simple Storage. On Minecraft 26.3, the Trinkets belt slot requires Tom’s Simple Storage 2.12.2. Check that the normal Tom’s Simple Storage keybind opens the right network where you’re building.
 3. Enable Easy Place in Litematica and try to place a block you don’t have in your inventory. Tomsmatic requests up to one standard stack and retries placement at the same spot after your inventory updates.
 
 If the server supports seamless auto-refill, the item goes directly into your inventory. On a server running only Tom’s Simple Storage, the terminal briefly opens to withdraw the item normally. Tomsmatic shows a message if the network is unavailable, the item is out of stock, or your inventory is full.
