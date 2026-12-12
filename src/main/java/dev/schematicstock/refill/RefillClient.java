@@ -47,14 +47,27 @@ public final class RefillClient {
     }
 
     public static boolean handleMissing(Minecraft client, BlockPos pos, ItemStack item) {
+        if (!RefillSetting.EASY_PLACE.enabled() || client.player == null
+            || EntityUtils.getUsedHandForItem(client.player, item) != null) return false;
+        return requestMissing(client, pos, item, RefillSetting.EASY_PLACE);
+    }
+
+    public static void pickBlock(Minecraft client, BlockPos pos) {
+        if (!RefillSetting.PICK_BLOCK.enabled() || client.level == null || client.player == null
+            || client.player.isCreative() || client.player.isSpectator()) return;
+        var item = client.level.getBlockState(pos).getCloneItemStack(client.level, pos, false);
+        requestMissing(client, pos, item, RefillSetting.PICK_BLOCK);
+    }
+
+    private static boolean requestMissing(Minecraft client, BlockPos pos, ItemStack item, RefillSetting setting) {
         var player = client.player;
-        if (!RefillSetting.enabled() || retry != null || player == null || client.level == null
+        if (retry != null || player == null || client.level == null
             || item.isEmpty() || player.isCreative() || player.isSpectator() || ClientScreens.current(client) != null
             || player.containerMenu != player.inventoryMenu) {
             return false;
         }
         var inventory = player.getInventory();
-        if (EntityUtils.getUsedHandForItem(player, item) != null || inventory.contains(item)) return false;
+        if (inventory.contains(item) || ItemStack.isSameItemSameComponents(player.getOffhandItem(), item)) return false;
         if (pending != null || (cooldownLevel == client.level && client.level.getGameTime() < retryAfter)) return true;
         if (inventory.getFreeSlot() < 0) {
             notify(client, Result.INVENTORY_FULL);
@@ -67,7 +80,7 @@ public final class RefillClient {
             notify(client, Result.UNAVAILABLE);
             return true;
         }
-        pending = new Pending(++nextId, client.level, player, pos.immutable(), item.copyWithCount(1), seamless);
+        pending = new Pending(++nextId, client.level, player, pos.immutable(), item.copyWithCount(1), seamless, setting);
         if (seamless) {
             ClientPlayNetworking.send(new Request(pending.id, pending.item));
         } else {
@@ -84,7 +97,8 @@ public final class RefillClient {
             pending = null;
             return;
         }
-        if (!RefillSetting.enabled() || !Configs.Generic.EASY_PLACE_MODE.getBooleanValue() || !request.player.isAlive()) {
+        if (!request.setting.enabled() || !request.player.isAlive()
+            || (request.setting == RefillSetting.EASY_PLACE && !Configs.Generic.EASY_PLACE_MODE.getBooleanValue())) {
             finish(client, request, null);
             return;
         }
@@ -149,6 +163,13 @@ public final class RefillClient {
             return;
         }
         if (ClientScreens.current(client) == null && request.player.containerMenu == request.player.inventoryMenu) {
+            if (request.setting == RefillSetting.PICK_BLOCK) {
+                if (client.gameMode != null && ItemStack.isSameItemSameComponents(request.item,
+                    request.level.getBlockState(request.pos).getCloneItemStack(request.level, request.pos, false))) {
+                    client.gameMode.handlePickItemFromBlock(request.pos, false);
+                }
+                return;
+            }
             retry = request;
             try {
                 ClientControls.retryEasyPlace(client);
@@ -175,19 +196,22 @@ public final class RefillClient {
         private final BlockPos pos;
         private final ItemStack item;
         private final boolean seamless;
+        private final RefillSetting setting;
         private AbstractStorageTerminalScreen<?> screen;
         private boolean stockSeen;
         private boolean withdrawn;
         private Result result;
         private int age;
 
-        private Pending(int id, ClientLevel level, LocalPlayer player, BlockPos pos, ItemStack item, boolean seamless) {
+        private Pending(int id, ClientLevel level, LocalPlayer player, BlockPos pos, ItemStack item, boolean seamless,
+                        RefillSetting setting) {
             this.id = id;
             this.level = level;
             this.player = player;
             this.pos = pos;
             this.item = item;
             this.seamless = seamless;
+            this.setting = setting;
         }
     }
 }

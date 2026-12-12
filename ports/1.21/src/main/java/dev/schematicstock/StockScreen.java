@@ -110,7 +110,7 @@ final class StockScreen extends Screen implements IDataReceiver {
         addRenderableWidget(Button.builder(label("close"), button -> onClose())
             .bounds(width - 65, 5, 60, 20).build());
         Button refill = addRenderableWidget(Button.builder(refillLabel(), button -> {
-            if (RefillSetting.toggle()) {
+            if (RefillSetting.EASY_PLACE.toggle()) {
                 button.setMessage(refillLabel());
                 button.setTooltip(Tooltip.create(label("refill.hint")));
             } else {
@@ -224,7 +224,7 @@ final class StockScreen extends Screen implements IDataReceiver {
     }
 
     private static Component refillLabel() {
-        return label(RefillSetting.enabled() ? "refill.enabled" : "refill.disabled");
+        return label(RefillSetting.EASY_PLACE.enabled() ? "refill.enabled" : "refill.disabled");
     }
 
     private final class StockList extends AbstractScrollArea {

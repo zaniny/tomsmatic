@@ -1,4 +1,6 @@
 {
+  "schematic_stock.pick_block.enabled": "Pick block from storage: on",
+  "schematic_stock.pick_block.disabled": "Pick block from storage: off",
   "schematic_stock.check": "Check schematic",
   "schematic_stock.select_list": "Select a schematic placement or open its material list in Litematica.",
   "schematic_stock.empty_list": "The material list is empty or still being calculated.",

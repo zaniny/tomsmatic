@@ -33,7 +33,7 @@ public final class TomsmaticModMenu implements ModMenuApi {
         @Override
         protected void init() {
             int x = width / 2 - 112;
-            int y = height / 2 - 48;
+            int y = height / 2 - 60;
             addRenderableWidget(Button.builder(text("open_materials"), button -> {
                 status = SchematicStock.openStandalone(minecraft);
             }).bounds(x, y, 224, 20).build());
@@ -46,11 +46,15 @@ public final class TomsmaticModMenu implements ModMenuApi {
             }).bounds(x + 154, y + 24, 70, 20).build());
             refreshHotkeyButtons();
             addRenderableWidget(Button.builder(refillLabel(), button -> {
-                status = RefillSetting.toggle() ? null : text("refill.save_failed");
+                status = RefillSetting.EASY_PLACE.toggle() ? null : text("refill.save_failed");
                 button.setMessage(refillLabel());
             }).bounds(x, y + 48, 224, 20).build());
+            addRenderableWidget(Button.builder(pickBlockLabel(), button -> {
+                status = RefillSetting.PICK_BLOCK.toggle() ? null : text("refill.save_failed");
+                button.setMessage(pickBlockLabel());
+            }).bounds(x, y + 72, 224, 20).build());
             addRenderableWidget(Button.builder(text("close"), button -> onClose())
-                .bounds(x, y + 72, 224, 20).build());
+                .bounds(x, y + 96, 224, 20).build());
         }
 
         @Override
@@ -90,9 +94,9 @@ public final class TomsmaticModMenu implements ModMenuApi {
         @Override
         public void render(GuiGraphics graphics, int mouseX, int mouseY, float delta) {
             super.render(graphics, mouseX, mouseY, delta);
-            graphics.drawCenteredString(font, title, width / 2, Math.max(5, height / 2 - 66), UiColors.TITLE_TEXT);
+            graphics.drawCenteredString(font, title, width / 2, Math.max(5, height / 2 - 78), UiColors.TITLE_TEXT);
             if (status != null) {
-                int y = height / 2 + 50;
+                int y = height / 2 + 62;
                 for (var line : font.split(status, width - 16)) {
                     graphics.drawCenteredString(font, line, width / 2, y, UiColors.NOTICE_TEXT);
                     y += 11;
@@ -106,7 +110,11 @@ public final class TomsmaticModMenu implements ModMenuApi {
         }
 
         private static Component refillLabel() {
-            return text(RefillSetting.enabled() ? "refill.enabled" : "refill.disabled");
+            return text(RefillSetting.EASY_PLACE.enabled() ? "refill.enabled" : "refill.disabled");
+        }
+
+        private static Component pickBlockLabel() {
+            return text(RefillSetting.PICK_BLOCK.enabled() ? "pick_block.enabled" : "pick_block.disabled");
         }
 
         private static Component text(String key) {

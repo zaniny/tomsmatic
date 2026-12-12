@@ -35,8 +35,8 @@ public final class SchematicStock implements ClientModInitializer {
 
     @Override
     public void onInitializeClient() {
-        if (!FabricLoader.getInstance().isModLoaded("litematica")) return;
         RefillClient.initialize();
+        if (!FabricLoader.getInstance().isModLoaded("litematica")) return;
         ClientScreens.registerKeyMapping(OPEN_MATERIALS_KEY);
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             pollTerminal(client);

@@ -3,7 +3,7 @@
   "package": "dev.schematicstock.mixin",
   "compatibilityLevel": "JAVA_25",
   "mixins": ["WirelessOpenMixin"],
-  "client": ["TerminalScreenMixin", "TerminalOpenScreenMixin", "MaterialListPlacementMixin", "EasyPlaceMixin", "EasyPlaceRewriteMixin"],
+  "client": ["PickBlockMixin", "TerminalScreenMixin", "TerminalOpenScreenMixin", "MaterialListPlacementMixin", "EasyPlaceMixin", "EasyPlaceRewriteMixin"],
   "injectors": {
     "defaultRequire": 1
   }

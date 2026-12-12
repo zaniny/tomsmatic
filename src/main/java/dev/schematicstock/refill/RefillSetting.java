@@ -6,33 +6,39 @@ import java.nio.file.Path;
 import net.fabricmc.loader.api.FabricLoader;
 import org.slf4j.LoggerFactory;
 
-public final class RefillSetting {
-    private static final Path FILE = FabricLoader.getInstance().getConfigDir().resolve("tomsmatic-easy-place.txt");
-    private static boolean enabled = load();
+public enum RefillSetting {
+    EASY_PLACE("tomsmatic-easy-place.txt"),
+    PICK_BLOCK("tomsmatic-pick-block.txt");
 
-    private RefillSetting() {}
+    private final Path file;
+    private boolean enabled;
 
-    public static boolean enabled() {
+    RefillSetting(String name) {
+        file = FabricLoader.getInstance().getConfigDir().resolve(name);
+        enabled = load();
+    }
+
+    public boolean enabled() {
         return enabled;
     }
 
-    public static boolean toggle() {
+    public boolean toggle() {
         try {
-            Files.createDirectories(FILE.getParent());
-            Files.writeString(FILE, Boolean.toString(!enabled) + "\n");
+            Files.createDirectories(file.getParent());
+            Files.writeString(file, Boolean.toString(!enabled) + "\n");
             enabled = !enabled;
             return true;
         } catch (IOException failure) {
-            LoggerFactory.getLogger("Tomsmatic").warn("Could not save the Easy Place refill setting", failure);
+            LoggerFactory.getLogger("Tomsmatic").warn("Could not save " + file, failure);
             return false;
         }
     }
 
-    private static boolean load() {
+    private boolean load() {
         try {
-            return Files.isRegularFile(FILE) && Boolean.parseBoolean(Files.readString(FILE).strip());
+            return Files.isRegularFile(file) && Boolean.parseBoolean(Files.readString(file).strip());
         } catch (IOException failure) {
-            LoggerFactory.getLogger("Tomsmatic").warn("Could not read the Easy Place refill setting", failure);
+            LoggerFactory.getLogger("Tomsmatic").warn("Could not read " + file, failure);
             return false;
         }
     }

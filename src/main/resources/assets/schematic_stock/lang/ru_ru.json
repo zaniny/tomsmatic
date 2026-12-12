@@ -1,4 +1,6 @@
 {
+  "schematic_stock.pick_block.enabled": "Выбор блока из хранилища: вкл.",
+  "schematic_stock.pick_block.disabled": "Выбор блока из хранилища: выкл.",
   "schematic_stock.check": "Сверить схему",
   "schematic_stock.select_list": "Выбери размещение схемы или открой её список материалов в Litematica.",
   "schematic_stock.empty_list": "Список материалов пуст или ещё рассчитывается.",
